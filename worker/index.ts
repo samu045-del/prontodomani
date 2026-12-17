@@ -8,6 +8,11 @@ const SITI_CLIENTI: Record<string, string> = {
   'kingegnere.com': 'kingegnere',
 };
 
+// Siti messi temporaneamente offline: togli il dominio da qui per rimetterli online.
+const SITI_OFFLINE = new Set<string>(['kingegnere.com']);
+
+const PAGINA_OFFLINE = `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Torniamo presto</title><style>html,body{margin:0;height:100%;background:#0B0B0B;color:#F5F5F0;font-family:system-ui,-apple-system,sans-serif;display:grid;place-items:center;text-align:center}p{opacity:.7}</style></head><body><div><h1>Torniamo presto</h1><p>Il sito è momentaneamente offline.</p></div></body></html>`;
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -18,6 +23,12 @@ export default {
       if (url.hostname.startsWith('www.')) {
         url.hostname = url.hostname.slice(4);
         return Response.redirect(url.toString(), 301);
+      }
+      if (SITI_OFFLINE.has(url.hostname)) {
+        return new Response(PAGINA_OFFLINE, {
+          status: 503,
+          headers: { 'content-type': 'text/html; charset=utf-8', 'retry-after': '86400', 'cache-control': 'no-store' },
+        });
       }
       const percorso = url.pathname;
       const interno = new URL(`/siti/${sito}${percorso}`, url);
